@@ -1,19 +1,8 @@
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-
-function HomePage() {
-  return (
-    <main className="mx-auto flex min-h-svh max-w-3xl flex-col justify-center gap-6 p-6">
-      <h1 className="text-3xl font-semibold">CheckInNow</h1>
-      <p>Title</p>
-
-      <nav aria-label="Nawigacja" className="flex flex-wrap gap-4">
-        <Link to="/login">Logowanie</Link>
-        <Link to="/register">Rejestracja</Link>
-        <Link to="/confirm-email">Potwierdzenie e-maila</Link>
-      </nav>
-    </main>
-  );
-}
+import HomePage from "./pages/HomePage";
+import RegisterPage from "./pages/auth/RegisterPage";
+import LoginPage from "./pages/auth/LoginPage";
+import ConfirmEmailPage from "./pages/auth/ConfirmEmailPage";
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -39,18 +28,10 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route
-          path="/login"
-          element={<PlaceholderPage title="Logowanie" />}
-        />
-        <Route
-          path="/register"
-          element={<PlaceholderPage title="Rejestracja" />}
-        />
-        <Route
-          path="/confirm-email"
-          element={<PlaceholderPage title="Potwierdzenie e-maila" />}
-        />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+        
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
