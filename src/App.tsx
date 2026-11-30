@@ -4,7 +4,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import LoginPage from "./pages/auth/LoginPage";
 import ConfirmEmailPage from "./pages/auth/ConfirmEmailPage";
 
-function PlaceholderPage({ title }: { title: string }) {
+export function PlaceholderPage({ title }: { title: string }) {
   return (
     <main className="mx-auto flex min-h-svh max-w-3xl flex-col justify-center gap-4 p-6">
       <h1 className="text-3xl font-semibold">{title}</h1>
