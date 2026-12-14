@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "@/lib/api";
 import { loginUser } from "@/lib/auth";
 import AuthLayout from "./AuthLayout";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldError, setFieldError] = useState<"email" | "password" | "">("");
@@ -32,14 +33,12 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const tokens = await loginUser({
+      await loginUser({
         email: normalizedEmail,
         password,
       });
 
-      setStatusMessage(
-        `Signed in successfully. Tokens saved locally (expires at ${tokens.expiresAt}).`,
-      );
+      navigate("/organizer/conferences", { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
         setFormError(error.message);
