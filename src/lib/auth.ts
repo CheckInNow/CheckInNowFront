@@ -48,6 +48,60 @@ function isTokenResponse(value: unknown): value is TokenResponse {
   );
 }
 
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) {
+      return null;
+    }
+
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      "=",
+    );
+    const json = window.atob(padded);
+    const parsed: unknown = JSON.parse(json);
+    return typeof parsed === "object" && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getUserRoles(): string[] {
+  const tokens = getStoredTokens();
+  if (!tokens?.accessToken) {
+    return [];
+  }
+
+  const payload = decodeJwtPayload(tokens.accessToken);
+  if (!payload) {
+    return [];
+  }
+
+  const rawRole =
+    payload.role ??
+    payload.roles ??
+    payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
+
+  if (Array.isArray(rawRole)) {
+    return rawRole.filter((r): r is string => typeof r === "string");
+  }
+
+  if (typeof rawRole === "string" && rawRole.length > 0) {
+    return [rawRole];
+  }
+
+  return [];
+}
+
+export function isOrganizer(): boolean {
+  return getUserRoles().some((role) => role.toLowerCase() === "organizer");
+}
+
 export function getStoredTokens(): TokenResponse | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -84,7 +138,10 @@ export async function loginUser(payload: LoginRequest): Promise<TokenResponse> {
   });
 
   if (!isTokenResponse(tokens)) {
-    throw new ApiError(500, "Nieprawidłowa odpowiedź serwera podczas logowania.");
+    throw new ApiError(
+      500,
+      "Nieprawidłowa odpowiedź serwera podczas logowania.",
+    );
   }
 
   setStoredTokens(tokens);
