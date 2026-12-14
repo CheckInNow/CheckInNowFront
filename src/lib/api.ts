@@ -12,11 +12,15 @@ export class ApiError extends Error {
 
 
 function getErrorMessage(body: unknown, status: number): string {
-  if (typeof body === "object" && body !== null && "message" in body) {
-    const message = (body as { message?: unknown }).message;
+  if (typeof body === "object" && body !== null) {
+    const candidate = body as Record<string, unknown>;
 
-    if (typeof message === "string") {
-      return message;
+    if (typeof candidate.detail === "string" && candidate.detail.trim()) {
+      return candidate.detail;
+    }
+
+    if (typeof candidate.message === "string" && candidate.message.trim()) {
+      return candidate.message;
     }
   }
 
