@@ -4,6 +4,16 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ConfirmEmailPage from "./pages/auth/ConfirmEmailPage";
 
+export function PlaceholderPage({ title }: { title: string }) {
+  return (
+    <main className="mx-auto flex min-h-svh max-w-3xl flex-col justify-center gap-4 p-6">
+      <h1 className="text-3xl font-semibold">{title}</h1>
+      <p>To be implemented</p>
+      <Link to="/">Wróć do strony głównej</Link>
+    </main>
+  );
+}
+
 function NotFoundPage() {
   return (
     <main className="mx-auto flex min-h-svh max-w-3xl flex-col items-center justify-center gap-4 px-6 text-center">
