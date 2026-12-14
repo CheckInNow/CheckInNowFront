@@ -20,6 +20,12 @@ import {
 } from "@/lib/conferenceProgram";
 import { type ConferenceDetails, getConferenceById } from "@/lib/conferences";
 import { formatDateRange } from "@/lib/dateFormat";
+import {
+  type MyRegistrationItem,
+  cancelRegistration,
+  getMyRegistrations,
+  registerForConference,
+} from "@/lib/registrations";
 
 type ActiveTab = "sessions" | "plan" | "speakers" | "rooms";
 
@@ -32,30 +38,54 @@ export default function ConferenceDetailsPage() {
   const [rooms, setRooms] = useState<RoomItem[]>([]);
   const [speakers, setSpeakers] = useState<SpeakerItem[]>([]);
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
-  const [favouriteSessions, setFavouriteSessions] = useState<FavouriteSessionItem[]>([]);
+  const [myRegistration, setMyRegistration] =
+    useState<MyRegistrationItem | null>(null);
+  const [favouriteSessions, setFavouriteSessions] = useState<
+    FavouriteSessionItem[]
+  >([]);
   const [planMessage, setPlanMessage] = useState("");
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("sessions");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [registrationBusy, setRegistrationBusy] = useState(false);
 
-  const loadFavouritePlan = useCallback(async (conferenceId: string) => {
-    if (!getStoredTokens()) {
-      setFavouriteSessions([]);
-      return;
-    }
-    try {
-      const plan = await getConferenceFavouritePlan(conferenceId, 1, 50);
-      setFavouriteSessions(plan.items);
-      setPlanMessage("");
-    } catch {
-      setFavouriteSessions([]);
-      setPlanMessage(
-        "Register for this conference to view and manage your personal plan.",
-      );
-    }
-  }, []);
+  const loadRegistrationAndPlan = useCallback(
+    async (conferenceId: string) => {
+      if (!getStoredTokens()) {
+        setMyRegistration(null);
+        setFavouriteSessions([]);
+        setPlanMessage("");
+        return;
+      }
+
+      try {
+        const myRegs = await getMyRegistrations(1, 50);
+        const found =
+          myRegs.items.find((r) => r.conferenceId === conferenceId) ?? null;
+        setMyRegistration(found);
+
+        if (!found) {
+          setFavouriteSessions([]);
+          setPlanMessage(
+            "Register for this conference to build your personal plan.",
+          );
+          return;
+        }
+
+        const plan = await getConferenceFavouritePlan(conferenceId, 1, 50);
+        setFavouriteSessions(plan.items);
+        setPlanMessage("");
+      } catch {
+        setFavouriteSessions([]);
+        setPlanMessage(
+          "Register for this conference to view and manage your personal plan.",
+        );
+      }
+    },
+    [],
+  );
 
   const refreshProgramData = useCallback(
     async (conferenceId: string) => {
@@ -67,9 +97,9 @@ export default function ConferenceDetailsPage() {
       setRooms(roomsRes);
       setSpeakers(speakersRes);
       setSessions(sessionsRes.items);
-      await loadFavouritePlan(conferenceId);
+      await loadRegistrationAndPlan(conferenceId);
     },
-    [loadFavouritePlan],
+    [loadRegistrationAndPlan],
   );
 
   useEffect(() => {
@@ -94,14 +124,16 @@ export default function ConferenceDetailsPage() {
         setRooms(roomsData);
         setSpeakers(speakersData);
         setSessions(sessionsData.items);
-        await loadFavouritePlan(id);
+        await loadRegistrationAndPlan(id);
       })
       .catch((err) => {
         if (cancelled) {
           return;
         }
         setError(
-          err instanceof Error ? err.message : "Could not load conference details.",
+          err instanceof Error
+            ? err.message
+            : "Could not load conference details.",
         );
       })
       .finally(() => {
@@ -113,12 +145,48 @@ export default function ConferenceDetailsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, loadFavouritePlan]);
+  }, [id, loadRegistrationAndPlan]);
 
   const favouriteIds = useMemo(
     () => new Set(favouriteSessions.map((item) => item.sessionId)),
     [favouriteSessions],
   );
+
+  async function handleRegister() {
+    if (!id) {
+      return;
+    }
+    setActionError("");
+    setRegistrationBusy(true);
+    try {
+      await registerForConference(id);
+      await loadRegistrationAndPlan(id);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not register for conference.",
+      );
+    } finally {
+      setRegistrationBusy(false);
+    }
+  }
+
+  async function handleCancelRegistration() {
+    if (!id || !myRegistration) {
+      return;
+    }
+    setActionError("");
+    setRegistrationBusy(true);
+    try {
+      await cancelRegistration(id, myRegistration.id);
+      await loadRegistrationAndPlan(id);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not cancel registration.",
+      );
+    } finally {
+      setRegistrationBusy(false);
+    }
+  }
 
   async function handleToggleFavourite(sessionId: string) {
     if (!id) {
@@ -131,7 +199,7 @@ export default function ConferenceDetailsPage() {
       } else {
         await addSessionToFavouritePlan(id, sessionId);
       }
-      await loadFavouritePlan(id);
+      await loadRegistrationAndPlan(id);
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : "Could not update favourite plan.",
@@ -142,7 +210,10 @@ export default function ConferenceDetailsPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <Link to="/" className="text-xs font-semibold text-primary hover:underline">
+        <Link
+          to="/"
+          className="text-xs font-semibold text-primary hover:underline"
+        >
           &larr; Back to conferences
         </Link>
       </div>
@@ -191,6 +262,55 @@ export default function ConferenceDetailsPage() {
                     : "No description provided for this conference."}
                 </p>
               </div>
+
+              {isAuthenticated && (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-background p-4">
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">
+                      {myRegistration
+                        ? "You are registered for this conference."
+                        : "Want to attend and build your personal plan?"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {myRegistration
+                        ? "You can view your ticket in My registrations or add sessions to My plan."
+                        : "Requires a confirmed email address and an open spot before the start time."}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    {myRegistration ? (
+                      <>
+                        <Link
+                          to="/my-registrations"
+                          className="inline-flex items-center justify-center rounded-xl bg-secondary px-4 py-2 text-xs font-semibold text-primary transition hover:opacity-90"
+                        >
+                          My registrations
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={registrationBusy}
+                          onClick={handleCancelRegistration}
+                          className="cursor-pointer rounded-xl border border-border px-4 py-2 text-xs font-semibold text-destructive transition hover:border-destructive hover:bg-destructive/10 disabled:opacity-60"
+                        >
+                          Cancel registration
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={registrationBusy}
+                        onClick={handleRegister}
+                        className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-[#5E3FC9] disabled:opacity-60"
+                      >
+                        {registrationBusy
+                          ? "Registering..."
+                          : "Register for conference"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {canManage && (
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-4">
@@ -258,7 +378,7 @@ export default function ConferenceDetailsPage() {
               speakers={speakers}
               favouriteIds={favouriteIds}
               canManage={canManage}
-              isAuthenticated={isAuthenticated}
+              isAuthenticated={isAuthenticated && Boolean(myRegistration)}
               onToggleFavourite={handleToggleFavourite}
               onChanged={() => refreshProgramData(conference.id)}
               onError={setActionError}

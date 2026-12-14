@@ -48,6 +48,17 @@ export default function AppShell({ children }: AppShellProps) {
             Discover
           </NavLink>
 
+          {hasSession && (
+            <NavLink
+              to="/my-registrations"
+              className={({ isActive }) =>
+                isActive ? "text-primary" : "transition hover:text-primary"
+              }
+            >
+              My registrations
+            </NavLink>
+          )}
+
           {canManageConferences && (
             <>
               <NavLink
