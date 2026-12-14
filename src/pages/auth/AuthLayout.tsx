@@ -1,86 +1,110 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import BrandLogo from "@/components/BrandLogo";
 
 type AuthLayoutProps = {
-  eyebrow: string;
-  title: string;
-  description: string;
+  activeTab?: "login" | "register";
+  maxWidthClass?: string;
   children: ReactNode;
 };
 
 export default function AuthLayout({
-  eyebrow,
-  title,
-  description,
+  activeTab,
+  maxWidthClass = "max-w-[440px]",
   children,
 }: AuthLayoutProps) {
   return (
-    <main className="min-h-svh bg-background text-foreground">
-      <div className="mx-auto grid min-h-svh max-w-[1440px] lg:grid-cols-2">
-        <aside className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between xl:p-16">
-          <Link
-            to="/"
-            className="relative z-10 w-fit text-lg font-semibold tracking-tight"
-          >
-            CheckInNow
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-10 border-b border-border bg-card">
+        <div className="mx-auto flex max-w-[1200px] items-center gap-7 px-6 py-3">
+          <Link to="/" className="inline-flex shrink-0 items-center">
+            <BrandLogo className="h-9 w-auto shrink-0 text-foreground" />
           </Link>
 
-          <div className="relative z-10 max-w-lg">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/65">
-              Conference management, made simple
-            </p>
-            <h2 className="mt-5 text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
-              Make <span className="text-accent">every</span> conference count.
-            </h2>
-            <p className="mt-5 max-w-md text-base leading-7 text-primary-foreground/75">
-              One place to discover conferences, connect with people, and make
-              the most of every event.
-            </p>
-          </div>
-
-          <p className="relative z-10 text-sm text-primary-foreground/60">
-            A more thoughtful way to bring people together.
-          </p>
-
-          <div
-            aria-hidden="true"
-            className="absolute -right-28 -top-24 size-96 rounded-full border border-white/10"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-48 -left-36 size-[30rem] rounded-full border border-white/10"
-          />
-        </aside>
-
-        <section className="flex items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
-          <div className="w-full max-w-md">
-            <Link
-              to="/"
-              className="mb-10 inline-block text-lg font-semibold tracking-tight lg:hidden"
-            >
-              CheckInNow
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-muted-foreground md:flex">
+            <Link to="/" className="transition hover:text-primary">
+              Discover
             </Link>
+            <Link to="/login" className="transition hover:text-primary">
+              Conferences
+            </Link>
+            <Link to="/register" className="transition hover:text-primary">
+              Post a conference
+            </Link>
+            <Link to="/login" className="transition hover:text-primary">
+              My dashboard
+            </Link>
+          </nav>
 
-            <div className="mb-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                {eyebrow}
-              </p>
-              <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
-                {title}
-              </h1>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                {description}
-              </p>
-            </div>
+          <div className="flex-1" />
 
-            {children}
-
-            <p className="mt-6 text-center text-xs text-muted-foreground">
-              Secure account access for CheckInNow
-            </p>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <Link
+              to="/login"
+              className={`inline-flex items-center justify-center rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                activeTab === "login"
+                  ? "bg-secondary text-primary"
+                  : "border-[1.5px] border-border bg-transparent text-foreground hover:border-primary hover:text-primary"
+              }`}
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register"
+              className="inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-[#5E3FC9]"
+            >
+              Sign up
+            </Link>
           </div>
-        </section>
-      </div>
-    </main>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-6 py-10">
+        <div
+          className={`w-full ${maxWidthClass} rounded-[18px] border border-border bg-card p-6 sm:p-7`}
+        >
+          <div className="mx-auto mb-3.5 flex justify-center">
+            <BrandLogo
+              variant="mark"
+              className="h-14 w-auto text-foreground"
+            />
+          </div>
+
+          {activeTab && (
+            <div className="mb-5 flex border-b border-border">
+              <Link
+                to="/login"
+                className={`flex-1 border-b-[3px] py-2.5 text-center text-sm font-semibold transition ${
+                  activeTab === "login"
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className={`flex-1 border-b-[3px] py-2.5 text-center text-sm font-semibold transition ${
+                  activeTab === "register"
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Sign up
+              </Link>
+            </div>
+          )}
+
+          {children}
+        </div>
+      </main>
+
+      <footer className="pb-6 text-center text-xs text-muted-foreground">
+        © 2027 Check In Now ·{" "}
+        <Link to="/confirm-email" className="underline hover:text-primary">
+          Confirm email
+        </Link>
+      </footer>
+    </div>
   );
 }
