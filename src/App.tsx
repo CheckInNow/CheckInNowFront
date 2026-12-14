@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import ConferenceDetailsPage from "./pages/ConferenceDetailsPage";
+import MyRegistrationsPage from "./pages/MyRegistrationsPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ConfirmEmailPage from "./pages/auth/ConfirmEmailPage";
@@ -30,6 +31,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/conferences/:id" element={<ConferenceDetailsPage />} />
+        <Route path="/my-registrations" element={<MyRegistrationsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/confirm-email" element={<ConfirmEmailPage />} />
